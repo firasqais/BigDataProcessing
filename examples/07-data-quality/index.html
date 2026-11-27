@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>07 · Data quality · Big Data Processing</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+  <style>
+    .dim h3 { margin: 0 0 4px; font-size: 15px; }
+    .dim p { margin: 0; font-size: 13px; color: var(--ink-2); }
+    .dim .q { font-style: italic; color: var(--ink); margin-bottom: 4px; }
+    td.bad { background: #fdecec; color: #8a1f1f; font-weight: 650; }
+    td.dup { background: #fff4dc; }
+    tr.gone td { text-decoration: line-through; color: #b9b8b2; background: none; font-weight: 400; }
+    .barcell { width: 160px; }
+    .barcell span { display: inline-block; height: 10px; border-radius: 3px; background: #2a78d6; vertical-align: middle; }
+  </style>
+</head>
+<body>
+<main class="page">
+  <div class="crumb"><a href="../../index.html">Big Data Processing</a> / 07</div>
+  <h1>Can you trust the numbers? Data quality</h1>
+  <p class="lead">Fast processing of bad data produces wrong answers quickly. Data quality is measured, not assumed: six dimensions, each turned
+    into a check that runs every time the pipeline does, with a threshold that decides whether to publish, warn or stop.</p>
+
+  <div class="card">
+    <h2 style="margin-top:0">The six dimensions</h2>
+    <div class="grid-3" id="dims"></div>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0">Scorecard for the transport week</h2>
+    <p style="font-size:14px">Measured on the <span id="n"></span> parsed taps, before the silver job cleans them (<code>minibigdata/quality.py</code>).</p>
+    <div class="controls"><label>Alert when more than <input type="range" id="thr" min="0.1" max="3" step="0.1" value="1"> <b id="thr-out"></b> of rows fail</label></div>
+    <table class="data" id="score"></table>
+    <p class="note">Some failures are fixed by the pipeline (duplicates removed, invalid rows quarantined). Others can only be <i>reported</i>:
+      late arrivals are real, and most of the accuracy failures are BUS-017 charging 50c too much on tap-off, which only the fleet team can fix.
+      A quality check that nobody owns is just a number.</p>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0">Lab: ten sensor readings</h2>
+    <p style="font-size:14px">A small dataset with planted problems. Measure it, then clean it step by step. Red cells break a rule; amber rows are duplicates.</p>
+    <div class="grid-2">
+      <div><table class="data" id="sensor"></table></div>
+      <div>
+        <div class="stat-row" id="lab-stats"></div>
+        <div class="controls" style="flex-direction:column;align-items:flex-start;gap:6px">
+          <label><input type="checkbox" id="c-dup"> 1. Drop duplicate reading_id</label>
+          <label><input type="checkbox" id="c-inv"> 2. Remove temperatures outside −40 to 60 °C</label>
+          <label style="margin-left:22px">missing temperatures are <select id="c-nan"><option value="keep">kept</option><option value="drop">dropped</option></select></label>
+          <label><input type="checkbox" id="c-fill"> 3. Fill missing sensor_id with "UNKNOWN"</label>
+        </div>
+      </div>
+    </div>
+    <pre class="code" id="lab-code" style="font-size:12px;margin-top:12px"></pre>
+    <p class="note" id="lab-note"></p>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0">Where checks belong</h2>
+    <table class="data">
+      <thead><tr><th>Stage</th><th>Check</th><th>On failure</th></tr></thead>
+      <tbody>
+        <tr><td><b>Ingestion</b></td><td>Parses? Schema as expected? Volume normal for this hour?</td><td>Dead-letter the line; stop on unknown schema; alert on a volume drop</td></tr>
+        <tr><td><b>Bronze → silver</b></td><td>Completeness, validity, uniqueness, consistency</td><td>Quarantine the row with a reason; fail the run if the rate passes a threshold</td></tr>
+        <tr><td><b>Silver → gold</b></td><td>Reconciliation: does gold revenue equal the sum of silver fares? Are all days present?</td><td>Don't publish; keep yesterday's numbers visible</td></tr>
+        <tr><td><b>After publishing</b></td><td>Freshness and drift monitoring on the dashboards' tables</td><td>Alert the data owner</td></tr>
+      </tbody>
+    </table>
+    <p class="note">Tools that do this at scale: <b>Great Expectations</b> and <b>Soda</b> (declarative checks), <b>dbt tests</b> (checks next to SQL models),
+      and <b>Deequ</b> (checks written for Spark). They all express the same six dimensions as rules with thresholds.</p>
+  </div>
+
+  <nav class="pager"><a href="../06-reliable-pipelines/">← 06 · Reliable pipelines</a><a href="../08-architectures/">08 · Architectures →</a></nav>
+</main>
+<script src="../../assets/pipeline-data.js"></script>
+<script src="../../assets/common.js"></script>
+<script src="chart.js"></script>
+</body>
+</html>

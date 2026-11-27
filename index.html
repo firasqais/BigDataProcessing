@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Big Data Processing</title>
+  <meta name="description" content="Big data processing, interactively: paradigms, MapReduce, Spark and Flink, Kafka, columnar formats, reliable pipelines, data quality, architectures and governance, on one week of bus-card taps.">
+  <link rel="stylesheet" href="assets/style.css">
+  <style>
+    .hero { padding: 12px 0 8px; }
+    .hero h1 { font-size: 36px; }
+    .tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 24px; }
+    .tag { font-size: 12px; border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; color: var(--ink-2); background: var(--surface); }
+    .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
+    a.ex { display: block; text-decoration: none; color: inherit; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; transition: border-color 120ms, transform 120ms; }
+    a.ex:hover { border-color: var(--accent); transform: translateY(-1px); }
+    a.ex .num { font-size: 12px; font-weight: 650; color: var(--accent); letter-spacing: 0.04em; }
+    a.ex h3 { margin: 4px 0 6px; font-size: 17px; }
+    a.ex p { margin: 0; font-size: 14px; color: var(--ink-2); }
+    .section-label { font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-3); margin: 32px 0 10px; }
+    ul.links { padding-left: 18px; }
+    ul.links li { margin: 4px 0; }
+  </style>
+</head>
+<body>
+<main class="page">
+  <div class="hero">
+    <h1>Big Data Processing</h1>
+    <p class="lead"><b>Follow one tap from the card reader to the board report.</b> A week of a fictional city's bus network: 147,729 card taps,
+      with duplicates, broken lines, a firmware update, a bus that goes offline and a reader with the wrong clock. Choose how to process it,
+      get it in, store it, process it, keep the pipeline correct when things fail, check it can be trusted, and decide who may see it.</p>
+    <div class="tags">
+      <span class="tag">Batch and streaming</span><span class="tag">MapReduce</span><span class="tag">Spark</span><span class="tag">Flink</span>
+      <span class="tag">Kafka</span><span class="tag">Parquet</span><span class="tag">Medallion lake</span><span class="tag">Data quality</span>
+      <span class="tag">Lambda and Kappa</span><span class="tag">Governance and the APPs</span>
+    </div>
+    <div class="stat-row">
+      <div class="stat"><div class="label">Taps in one week</div><div class="value">147,729</div></div>
+      <div class="stat"><div class="label">Clean taps after the pipeline</div><div class="value">144,503</div></div>
+      <div class="stat"><div class="label">Columnar vs CSV</div><div class="value">4.9× smaller</div></div>
+      <div class="stat"><div class="label">Revenue a careless retry invents</div><div class="value">$94,671</div></div>
+    </div>
+  </div>
+
+  <div class="section-label">1 · Choose</div>
+  <div class="cards">
+    <a class="ex" href="examples/01-processing-paradigms/"><div class="num">01</div><h3>Batch, micro-batch or stream?</h3>
+      <p>When does the answer need to be ready? Seven scenarios, and what at-least-once delivery does to your counts.</p></a>
+  </div>
+
+  <div class="section-label">2 · Process at scale</div>
+  <div class="cards">
+    <a class="ex" href="examples/02-mapreduce/"><div class="num">02</div><h3>MapReduce, step by step</h3>
+      <p>Trace your own word count. A combiner cuts the shuffle from 72,231 records to 96; salting fixes a hot key.</p></a>
+    <a class="ex" href="examples/03-engines/"><div class="num">03</div><h3>MapReduce, Spark and Flink</h3>
+      <p>Disk between steps, a cached DAG, or every event as it arrives. Measured on an iterative job.</p></a>
+  </div>
+
+  <div class="section-label">3 · Get it in and store it well</div>
+  <div class="cards">
+    <a class="ex" href="examples/04-ingestion/"><div class="num">04</div><h3>Ingestion and Kafka</h3>
+      <p>Partitions, keys, consumer groups, lag and replay, in a topic you can drive.</p></a>
+    <a class="ex" href="examples/05-file-formats/"><div class="num">05</div><h3>Row and columnar formats</h3>
+      <p>13.4 MB of CSV or 2.7 MB of columns. Column pruning and row-group skipping, measured.</p></a>
+  </div>
+
+  <div class="section-label">4 · Keep it correct</div>
+  <div class="cards">
+    <a class="ex" href="examples/06-reliable-pipelines/"><div class="num">06</div><h3>Pipelines that survive real data</h3>
+      <p>Bronze, silver, gold. Dead letters, quarantine, schema drift, late data, and a crash you can retry two ways.</p></a>
+    <a class="ex" href="examples/07-data-quality/"><div class="num">07</div><h3>Data quality</h3>
+      <p>Six dimensions as checks with thresholds, a scorecard for the week, and a cleaning lab with traps.</p></a>
+  </div>
+
+  <div class="section-label">5 · Design and govern</div>
+  <div class="cards">
+    <a class="ex" href="examples/08-architectures/"><div class="num">08</div><h3>Architectures</h3>
+      <p>ETL or ELT; Lambda, Kappa or lakehouse. Animated, compared, and four scenarios to choose for.</p></a>
+    <a class="ex" href="examples/09-governance/"><div class="num">09</div><h3>Governance and privacy</h3>
+      <p>One table, four role views; the pipeline's own lineage graph; retention; the Australian Privacy Principles.</p></a>
+  </div>
+
+  <div class="section-label">Practise and build</div>
+  <div class="cards">
+    <a class="ex" href="exercises/README.md"><div class="num">EXERCISES</div><h3>By hand, then in code</h3>
+      <p>Paradigms, MapReduce traces, pipeline diagnosis, a data-quality lab, Kafka problems, coding challenges and a design capstone.</p></a>
+    <a class="ex" href="python/README.md"><div class="num">PYTHON</div><h3>minibigdata</h3>
+      <p>A small MapReduce, a Kafka-like log, a Parquet-like file and a medallion lake, in readable, tested Python.</p></a>
+  </div>
+
+  <div class="section-label">Reference</div>
+  <ul class="links">
+    <li><a href="docs/cheat-sheet.md">Cheat sheet</a>: every idea with the Python here and the Spark or Kafka you'd use at scale</li>
+    <li><a href="data/README.md">The data</a>: how to generate the week, and every problem planted in it</li>
+    <li><a href="docs/references.md">References and further reading</a></li>
+  </ul>
+
+  <p class="note" style="margin-top:32px">Harbour City Transit and its taps are fictional. Every number on these pages is computed from the
+    seeded data by <code>python/build_web_data.py</code>.</p>
+</main>
+<script>
+  // On GitHub Pages, Markdown files are published as HTML pages, so point the links there.
+  if (location.hostname.endsWith("github.io")) {
+    document.querySelectorAll('a[href$=".md"]').forEach((a) => {
+      const href = a.getAttribute("href");
+      a.setAttribute("href", href.endsWith("README.md") ? href.replace("README.md", "") : href.replace(/\.md$/, ".html"));
+    });
+  }
+</script>
+</body>
+</html>

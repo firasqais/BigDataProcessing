@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>04 · Ingestion and Kafka · Big Data Processing</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+  <style>
+    .part-row { display: flex; align-items: center; gap: 8px; margin: 4px 0; }
+    .part-row .lbl { width: 150px; font-size: 12px; color: var(--ink-2); }
+    .part-row .log { display: flex; gap: 2px; flex-wrap: nowrap; overflow: hidden; flex: 1; min-height: 26px; align-items: center; }
+    .rec { min-width: 22px; height: 22px; border-radius: 4px; font: 10px ui-monospace, Menlo, monospace; display: flex; align-items: center;
+           justify-content: center; background: #f1f0ec; color: #52514e; border: 1px solid #e4e3df; }
+    .rec.tracked { background: #eb6834; color: #fff; border-color: #eb6834; }
+    .rec.read { opacity: 0.45; }
+  </style>
+</head>
+<body>
+<main class="page">
+  <div class="crumb"><a href="../../index.html">Big Data Processing</a> / 04</div>
+  <h1>Getting data in: ingestion and Kafka</h1>
+  <p class="lead">Before anything can be processed it has to arrive somewhere durable. For event data that place is usually a log such as
+    <b>Apache Kafka</b>: producers append events to a <b>topic</b>, the topic is split into <b>partitions</b> for scale, and any number of consumers
+    read at their own pace, and can re-read history.</p>
+
+  <div class="card">
+    <h2 style="margin-top:0">Where Kafka sits</h2>
+    <div id="flow"></div>
+    <div id="flow-detail" class="flow-detail"></div>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0">Try it: a topic with 6 partitions</h2>
+    <div class="controls">
+      <label>Partition key
+        <select id="key"><option value="card" selected>card_id</option><option value="type">tap_type</option><option value="none">none (round-robin)</option></select>
+      </label>
+      <button id="produce" class="active">Produce 24 taps</button>
+      <label>Track card <select id="track"></select></label>
+    </div>
+    <div id="parts"></div>
+    <div class="controls" style="margin-top:10px">
+      <label>Consumers in the group <input type="range" id="members" min="1" max="8" value="3"> <b id="members-out"></b></label>
+      <button id="consume">Consume and commit</button><button id="replay">Replay from offset 0</button><button id="reset">Reset</button>
+    </div>
+    <div class="stat-row" id="stats"></div>
+    <p id="note" class="note"></p>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0">The partition key decides everything</h2>
+    <p style="font-size:14px">On the full week of taps (<span id="n-taps"></span> clean taps), produced to 6 partitions:</p>
+    <div id="key-chart" class="chart"></div>
+    <p class="note">Keyed by <b>card_id</b>, the load is even and every card's taps stay in order, which a trip-pairing job needs. Keyed by <b>tap_type</b>,
+      two partitions get everything and four sit empty: a hot key. It's the same problem as choosing an HBase row key or a MongoDB shard key.</p>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0">Other ways in</h2>
+    <table class="data">
+      <thead><tr><th>Tool</th><th>Source</th><th>Mode</th><th>Note</th></tr></thead>
+      <tbody>
+        <tr><td><b>Apache Kafka</b>, AWS Kinesis</td><td>Apps, devices, logs</td><td>Continuous</td><td>The durable, replayable backbone</td></tr>
+        <tr><td><b>Change data capture</b> (e.g. Debezium)</td><td>Operational databases</td><td>Continuous</td><td>Streams every insert, update and delete from the database log into Kafka</td></tr>
+        <tr><td><b>Apache NiFi</b></td><td>Files, APIs, queues</td><td>Visual flows</td><td>Routing and transformation with back-pressure built in</td></tr>
+        <tr><td><b>Apache Flume</b></td><td>Server log files</td><td>Streaming to HDFS</td><td>Classic Hadoop log collector</td></tr>
+        <tr><td><b>Apache Sqoop</b></td><td>Relational databases</td><td>Batch import/export</td><td>Retired to the Apache Attic in 2021; still met on older Hadoop platforms</td></tr>
+        <tr><td><b>Scheduled pulls</b></td><td>Partner APIs, open data, SFTP drops</td><td>Batch</td><td>Usually orchestrated by Airflow or similar</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <nav class="pager"><a href="../03-engines/">← 03 · Engines</a><a href="../05-file-formats/">05 · File formats →</a></nav>
+</main>
+<script src="../../assets/pipeline-data.js"></script>
+<script src="../../assets/common.js"></script>
+<script src="../../assets/flow.js"></script>
+<script src="../../assets/bar-chart.js"></script>
+<script src="chart.js"></script>
+</body>
+</html>

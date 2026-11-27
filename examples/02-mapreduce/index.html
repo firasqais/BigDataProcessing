@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>02 · MapReduce, step by step · Big Data Processing</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+</head>
+<body>
+<main class="page">
+  <div class="crumb"><a href="../../index.html">Big Data Processing</a> / 02</div>
+  <h1>MapReduce, step by step</h1>
+  <p class="lead">The pattern behind Hadoop, and still inside Spark: <b>map</b> each record to key–value pairs in parallel, <b>shuffle</b> so equal keys
+    meet on the same machine, <b>reduce</b> each key's values to an answer. It scales to terabytes because map tasks never talk to each other and
+    every key is handled independently.</p>
+
+  <div class="card">
+    <h2 style="margin-top:0">The data flow</h2>
+    <div id="flow"></div>
+    <div id="flow-detail" class="flow-detail"></div>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0">Trace a word count</h2>
+    <p style="font-size:14px">Each line is one input split, on its own machine. Edit the lines and watch every stage.</p>
+    <div class="controls">
+      <textarea id="lines" rows="3" style="font:13px ui-monospace,Menlo,monospace;width:100%;padding:8px;border:1px solid var(--line);border-radius:8px" aria-label="Input lines">spark kafka spark
+kafka hdfs
+spark hdfs hdfs</textarea>
+    </div>
+    <div class="controls">
+      <label>Reducers <select id="R"><option>1</option><option selected>2</option><option>3</option></select></label>
+      <label><input type="checkbox" id="comb"> Use a combiner</label>
+    </div>
+    <div id="trace" class="chart"></div>
+    <div class="stat-row" id="trace-stats"></div>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0">The combiner: shuffle less</h2>
+    <p style="font-size:14px">The shuffle is the expensive step: in a cluster it's network traffic and disk. A <b>combiner</b> runs a mini-reduce on each
+      mapper's output before it's sent. On the week of Harbour City Transit taps, revenue per route over 8 splits and 4 reducers:</p>
+    <div id="comb-chart" class="chart"></div>
+    <p class="note">A combiner is only safe when the operation can be applied in pieces: sums, counts, max, min. For an <b>average</b>, the combiner must
+      emit (sum, count) pairs. Combining averages directly gives an average of averages: splits [100, 100, 100] and [400] give 250 instead of 175.</p>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0">Skew: when one reducer does all the work</h2>
+    <p style="font-size:14px">Every value for a key goes to the same reducer. Group by a key with few values, or one very common value, and a few reducers do
+      everything while the rest sit idle. Here: counting the week's taps by <code>tap_type</code> (only "on" and "off") on 6 reducers.</p>
+    <div id="skew-chart" class="chart"></div>
+    <p id="skew-note" class="note"></p>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0">The same job in Spark</h2>
+    <pre class="code" style="font-size:12px">rdd = spark.sparkContext.textFile("lines.txt")
+counts = (rdd.flatMap(lambda line: line.split())      # map
+             .map(lambda w: (w, 1))
+             .reduceByKey(lambda a, b: a + b))         # combine + shuffle + reduce in one step
+counts.collect()</pre>
+    <p style="font-size:14px">In this project, <code>python/minibigdata/mapreduce.py</code> is a 120-line engine you can read, with statistics for every phase;
+      <code>python/minibigdata/jobs.py</code> has word count, revenue per route, an inverted index, a reduce-side join and the salting fix.</p>
+  </div>
+
+  <nav class="pager"><a href="../01-processing-paradigms/">← 01 · Paradigms</a><a href="../03-engines/">03 · Engines →</a></nav>
+</main>
+<script src="../../assets/pipeline-data.js"></script>
+<script src="../../assets/common.js"></script>
+<script src="../../assets/flow.js"></script>
+<script src="chart.js"></script>
+</body>
+</html>

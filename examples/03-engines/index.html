@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>03 · MapReduce, Spark and Flink · Big Data Processing</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+</head>
+<body>
+<main class="page">
+  <div class="crumb"><a href="../../index.html">Big Data Processing</a> / 03</div>
+  <h1>Processing engines: MapReduce, Spark and Flink</h1>
+  <p class="lead">All three run the map–shuffle–reduce idea across a cluster. What separates them is <b>where intermediate data lives</b> between
+    steps (disk or memory) and <b>when processing happens</b> (on a pile of data, or as each event arrives).</p>
+
+  <div class="card">
+    <h2 style="margin-top:0">Hadoop MapReduce: disk between every step</h2>
+    <p style="font-size:14px;color:var(--ink-2)">A multi-step job is a chain of separate jobs. Each writes its full output to HDFS (replicated three times) and the
+      next one reads it back.</p>
+    <div id="flow-mr"></div>
+  </div>
+  <div class="card">
+    <h2 style="margin-top:0">Apache Spark: a plan of steps, data kept in memory</h2>
+    <p style="font-size:14px;color:var(--ink-2)">Spark builds a DAG (directed acyclic graph) of all the steps first, reads the input once, and can <b>cache</b>
+      it in executor memory, so later steps and iterations never touch the disk.</p>
+    <div id="flow-spark"></div>
+  </div>
+  <div class="card">
+    <h2 style="margin-top:0">Apache Flink: every event, as it arrives</h2>
+    <p style="font-size:14px;color:var(--ink-2)">Operators run continuously and pass each event straight to the next, keeping state (counts, windows) in memory
+      with periodic checkpoints so nothing is lost if a machine fails.</p>
+    <div id="flow-flink"></div>
+    <div id="flow-detail" class="flow-detail"></div>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0">Measured: an iterative job, both ways</h2>
+    <p style="font-size:14px">K-means clustering of <span id="n-points"></span> trip start points, <span id="n-iter"></span> iterations, on the machine that
+      built this page. MapReduce style re-reads and re-parses the points from disk every iteration and writes its result back; Spark style parses them
+      once and keeps them in memory.</p>
+    <div class="stat-row" id="eng-stats"></div>
+    <div id="eng-chart" class="chart"></div>
+    <p class="note">On one laptop with a fast SSD and the operating system's file cache, the gap is modest. On a cluster, "disk" means HDFS: every write is
+      replicated three times across the network, and machine-learning jobs run 20 to 100 iterations. That's why Spark is often quoted as many times
+      faster than MapReduce for iterative work, while the two are much closer for a single pass.</p>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0">Choosing</h2>
+    <table class="data">
+      <thead><tr><th></th><th>Hadoop MapReduce</th><th>Apache Spark</th><th>Apache Flink</th></tr></thead>
+      <tbody>
+        <tr><td><b>Model</b></td><td>Batch; disk between steps</td><td>Batch and micro-batch; in-memory DAG</td><td>True streaming; batch is a special case</td></tr>
+        <tr><td><b>Latency</b></td><td>Minutes to hours</td><td>Seconds (streaming) to minutes</td><td>Milliseconds</td></tr>
+        <tr><td><b>Strength</b></td><td>Huge single-pass jobs on modest memory; very robust</td><td>Iterative ML, interactive SQL, multi-step ETL, one API for batch and streaming</td><td>Event-time state, exactly-once, lowest latency</td></tr>
+        <tr><td><b>Weakness</b></td><td>Slow for multi-step and iterative work; verbose</td><td>Needs memory; streaming latency is seconds, not milliseconds</td><td>More operational complexity</td></tr>
+        <tr><td><b>Typical use</b></td><td>Nightly archive scrubbing on legacy clusters</td><td>Lakehouse ETL, model training, SQL analytics</td><td>Fraud blocking, live crowding alerts</td></tr>
+      </tbody>
+    </table>
+    <p style="font-size:14px">Today most new batch work is Spark (or SQL engines such as Trino and BigQuery) and most low-latency streaming is Flink or Kafka
+      Streams; MapReduce survives on older platforms, and its programming model is still how you reason about a distributed job.</p>
+  </div>
+
+  <nav class="pager"><a href="../02-mapreduce/">← 02 · MapReduce</a><a href="../04-ingestion/">04 · Ingestion →</a></nav>
+</main>
+<script src="../../assets/pipeline-data.js"></script>
+<script src="../../assets/common.js"></script>
+<script src="../../assets/flow.js"></script>
+<script src="chart.js"></script>
+</body>
+</html>

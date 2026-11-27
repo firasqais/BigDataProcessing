@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>08 · Architectures · Big Data Processing</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+  <style>
+    .scen { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin-bottom: 8px; font-size: 14px; }
+    .scen .opts { margin-top: 6px; display: flex; gap: 6px; flex-wrap: wrap; }
+    .scen .fb { margin-top: 6px; font-size: 13px; color: var(--ink-2); }
+  </style>
+</head>
+<body>
+<main class="page">
+  <div class="crumb"><a href="../../index.html">Big Data Processing</a> / 08</div>
+  <h1>Putting it together: architectures</h1>
+  <p class="lead">Examples 01 to 07 are the parts. An architecture decides how they connect: where data is transformed, how batch and streaming
+    live together, and how a mistake gets fixed. Click any block for detail.</p>
+
+  <div class="card">
+    <h2 style="margin-top:0">ETL or ELT: where does transformation happen?</h2>
+    <div class="controls"><span class="group"><button data-etl="etl" class="active">ETL</button><button data-etl="elt">ELT</button></span></div>
+    <div id="flow-etl"></div>
+    <div id="detail-etl" class="flow-detail"></div>
+    <p class="note" id="etl-note"></p>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0">Lambda: a batch layer and a speed layer</h2>
+    <div id="flow-lambda"></div>
+    <div id="detail-lambda" class="flow-detail"></div>
+    <p class="note">Proposed by Nathan Marz. The batch layer is slow but complete and easy to correct; the speed layer is fast but approximate and only
+      covers the hours since the last batch run. The cost: the same logic written and maintained twice, in two engines, and the two must agree.</p>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0">Kappa: one streaming path, replay to fix</h2>
+    <div id="flow-kappa"></div>
+    <div id="detail-kappa" class="flow-detail"></div>
+    <p class="note">Proposed by Jay Kreps. Keep the log long enough (or forever, with tiered storage) and there is no need for a batch layer:
+      to fix a bug, start version 2 of the job from offset 0 (the <b>Replay</b> button in example 04), let it catch up into a new table, then switch readers over.</p>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0">The lakehouse: today's common answer</h2>
+    <div id="flow-lake"></div>
+    <div id="detail-lake" class="flow-detail"></div>
+    <p class="note">One copy of the data, in open files on cheap object storage, organised as bronze/silver/gold (example 06), with a table format
+      adding transactions. Batch and streaming engines read and write the same tables, which removes most of the reason for Lambda's two paths.</p>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0">Side by side</h2>
+    <table class="data">
+      <thead><tr><th></th><th>Lambda</th><th>Kappa</th><th>Lakehouse (medallion)</th></tr></thead>
+      <tbody>
+        <tr><td><b>Paths</b></td><td>Batch + speed</td><td>Streaming only</td><td>One storage layer; batch and streaming jobs both write to it</td></tr>
+        <tr><td><b>Code</b></td><td>Logic written twice</td><td>Written once</td><td>Written once (e.g. Spark for both)</td></tr>
+        <tr><td><b>Fixing mistakes</b></td><td>Next batch run overwrites</td><td>Replay the log into a new version</td><td>Rebuild partitions from bronze (backfill)</td></tr>
+        <tr><td><b>Needs</b></td><td>Two engines, a merge in the serving layer</td><td>Long log retention; a mature stream processor</td><td>A table format; discipline about layers</td></tr>
+        <tr><td><b>Fits</b></td><td>Legacy Hadoop estates with a streaming add-on</td><td>Event-first products: fraud, IoT, live apps</td><td>Most new analytics platforms</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0">Choose for these</h2>
+    <div id="scenarios"></div>
+  </div>
+
+  <nav class="pager"><a href="../07-data-quality/">← 07 · Data quality</a><a href="../09-governance/">09 · Governance →</a></nav>
+</main>
+<script src="../../assets/common.js"></script>
+<script src="../../assets/flow.js"></script>
+<script src="chart.js"></script>
+</body>
+</html>

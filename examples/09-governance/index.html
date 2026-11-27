@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>09 · Governance and privacy · Big Data Processing</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+  <style>
+    td.changed { background: #eef4fc; }
+    td.mono, td code { font-family: ui-monospace, Menlo, monospace; font-size: 12px; }
+    tr.expired td { color: #b9b8b2; }
+  </style>
+</head>
+<body>
+<main class="page">
+  <div class="crumb"><a href="../../index.html">Big Data Processing</a> / 09</div>
+  <h1>Who may see what: governance and privacy</h1>
+  <p class="lead">Every tap is linked to a card, and many cards are linked to a person. Governance decides who owns each dataset, who may see
+    which columns in which form, how long data is kept, and how to trace where a number came from. Most of it can be enforced in code.</p>
+
+  <div class="card">
+    <h2 style="margin-top:0">One table, four views</h2>
+    <div class="controls"><span class="group" id="roles"></span></div>
+    <table class="data" id="view"></table>
+    <p class="note" id="role-note"></p>
+    <table class="data" style="margin-top:8px">
+      <thead><tr><th>Control</th><th>Example</th><th>Still joinable?</th><th>Reversible?</th></tr></thead>
+      <tbody>
+        <tr><td><b>Mask</b></td><td><code>C***41</code></td><td>No</td><td>No</td></tr>
+        <tr><td><b>Tokenise</b> (keyed hash, HMAC)</td><td><code>tok_9f2c…</code></td><td>Yes: same card, same token</td><td>Only with the key, by re-hashing candidates</td></tr>
+        <tr><td><b>Hash</b> with a salt</td><td><code>3e1a…</code></td><td>Yes, if everyone uses the same salt</td><td>No, but guessable for small value sets</td></tr>
+        <tr><td><b>Generalise</b></td><td><code>20xx</code>, 08:00</td><td>Partly</td><td>No</td></tr>
+        <tr><td><b>Drop</b></td><td>(column removed)</td><td>No</td><td>No</td></tr>
+      </tbody>
+    </table>
+    <p class="caption">In the browser, tokens use a quick non-cryptographic hash for display only; <code>minibigdata/governance.py</code> uses HMAC-SHA256.</p>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0">Lineage: where did this number come from?</h2>
+    <p style="font-size:14px">Recorded automatically by every write in the pipeline run (<code>lake/_lineage.jsonl</code>). Click a table to see what feeds it
+      and what breaks if it's wrong.</p>
+    <div id="lineage"></div>
+    <div id="lineage-detail" class="flow-detail"></div>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0">Retention: keep it only as long as it's needed</h2>
+    <div class="controls"><label>Age of a tap <input type="range" id="age" min="0" max="3000" step="10" value="120" style="width:280px"> <b id="age-out"></b></label></div>
+    <table class="data" id="retention"></table>
+    <p class="caption">An example policy, not legal advice. Expired partitions are deleted by a scheduled job (<code>governance.enforce_retention</code>),
+      which is easy when tables are partitioned by date.</p>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0">The Australian Privacy Principles in a pipeline</h2>
+    <table class="data">
+      <thead><tr><th>APP</th><th>Says</th><th>Pipeline control</th></tr></thead>
+      <tbody>
+        <tr><td><b>APP 1</b></td><td>Manage personal information openly and transparently</td><td>A published privacy policy; a data catalogue listing what is held</td></tr>
+        <tr><td><b>APP 3</b></td><td>Collect only what is reasonably necessary</td><td>Don't ingest fields nobody needs (does the tap feed need the email?)</td></tr>
+        <tr><td><b>APP 6</b></td><td>Use or disclose it only for the purpose it was collected for, with limited exceptions</td><td>Role-based views; purpose recorded in the catalogue</td></tr>
+        <tr><td><b>APP 8</b></td><td>Take reasonable steps before disclosing it overseas</td><td>Choose the cloud region deliberately; check vendors' sub-processors</td></tr>
+        <tr><td><b>APP 11</b></td><td>Keep it secure; destroy or de-identify it when no longer needed</td><td>Encryption, access control, retention jobs, tokenisation</td></tr>
+        <tr><td><b>APP 12, 13</b></td><td>Give people access to, and correction of, their information</td><td>Lineage and keys that let you find one person's records</td></tr>
+      </tbody>
+    </table>
+    <p class="caption">Summarised from the OAIC's guidance; read the principles themselves before relying on them.</p>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0">Components of a governance programme</h2>
+    <table class="data">
+      <thead><tr><th>Component</th><th>Question it answers</th><th>Typical tools</th></tr></thead>
+      <tbody>
+        <tr><td><b>Ownership</b></td><td>Who is accountable for this dataset and its quality?</td><td>Named data owners and stewards</td></tr>
+        <tr><td><b>Catalogue and metadata</b></td><td>What data exists, what does each column mean, is it personal?</td><td>DataHub, OpenMetadata, Unity Catalog, AWS Glue Data Catalog</td></tr>
+        <tr><td><b>Access control</b></td><td>Who may see which rows and columns?</td><td>Role-based policies, Apache Ranger, column masking in the warehouse</td></tr>
+        <tr><td><b>Lineage</b></td><td>Where did this come from, and what depends on it?</td><td>OpenLineage, Marquez, the catalogue's lineage view</td></tr>
+        <tr><td><b>Quality</b></td><td>Can we trust it today?</td><td>The checks from example 07</td></tr>
+        <tr><td><b>Retention and deletion</b></td><td>How long do we keep it, and is it really gone?</td><td>Scheduled jobs, storage lifecycle rules</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <nav class="pager"><a href="../08-architectures/">← 08 · Architectures</a><a href="../../index.html">Back to the start</a></nav>
+</main>
+<script src="../../assets/pipeline-data.js"></script>
+<script src="../../assets/common.js"></script>
+<script src="../../assets/flow.js"></script>
+<script src="chart.js"></script>
+</body>
+</html>

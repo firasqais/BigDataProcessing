@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>06 · Reliable pipelines · Big Data Processing</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+  <style>
+    .json { font: 12px/1.5 ui-monospace, Menlo, monospace; background: var(--code-bg); border-radius: 8px; padding: 10px 12px; white-space: pre-wrap; word-break: break-all; margin: 0; }
+    .fate { font-size: 14px; margin-top: 10px; }
+  </style>
+</head>
+<body>
+<main class="page">
+  <div class="crumb"><a href="../../index.html">Big Data Processing</a> / 06</div>
+  <h1>Pipelines that survive real data</h1>
+  <p class="lead">A pipeline that works on clean data is a demo. A real one meets broken lines, duplicates, firmware updates, buses that go offline
+    and jobs that crash halfway. This page runs the transport week through a bronze → silver → gold lake (<code>python/run_pipeline.py</code>)
+    and shows every way it was attacked.</p>
+
+  <div class="card">
+    <h2 style="margin-top:0">The lake, layer by layer</h2>
+    <div id="flow"></div>
+    <div id="flow-detail" class="flow-detail"></div>
+    <div class="stat-row" id="funnel" style="margin-top:12px"></div>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0">Follow one record</h2>
+    <div class="controls"><span class="group" id="rec-buttons"></span></div>
+    <pre class="json" id="rec-json"></pre>
+    <div class="fate" id="rec-fate"></div>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0">Crash halfway, then retry</h2>
+    <p style="font-size:14px">The silver job writes one partition per event date. It crashes after the third, and the scheduler retries it.
+      Whether the retry is safe depends on one setting.</p>
+    <div class="controls">
+      <label>Write mode <select id="mode"><option value="append">append</option><option value="overwrite">overwrite the partition</option></select></label>
+      <span class="group"><button data-step="1">1 · Run (crashes)</button><button data-step="2">2 · Retry</button></span>
+    </div>
+    <div id="drill-chart" class="chart"></div>
+    <div id="drill-msg"></div>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0">Late data: arrival date is not event date</h2>
+    <div id="late-chart" class="chart"></div>
+    <p class="note">BUS-024 lost its connection on Wednesday afternoon and uploaded its taps at 06:00 on Thursday. Most days the two counts differ by a handful
+      of slightly late taps. Counted by the folder they <b>arrived</b> in, Wednesday looks <span id="late-gap"></span> taps short and Thursday too high. The silver job partitions by
+      <b>event date</b> (when the tap happened), so the taps go back to Wednesday. But Wednesday's gold numbers were already published: the
+      job must also rebuild every event-date partition that the new arrivals touch. That's a <b>backfill</b>, and it's only safe because the
+      writes are overwrites.</p>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0">Schema drift: the firmware update</h2>
+    <p style="font-size:14px">From Friday, a third of the buses send <code>"fare": "3.30"</code> (dollars, as text) and a new <code>payment_type</code>
+      field instead of <code>fare_cents</code>.</p>
+    <div class="controls"><span class="group"><button data-drift="strict" class="active">Strict schema</button><button data-drift="map">Map known changes</button></span></div>
+    <div id="drift-msg"></div>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0">The habits behind it</h2>
+    <table class="data">
+      <thead><tr><th>Habit</th><th>Why</th><th>Here</th></tr></thead>
+      <tbody>
+        <tr><td><b>Keep raw data untouched</b></td><td>Every bug can be fixed by reprocessing</td><td>bronze is a copy of what arrived, by arrival date</td></tr>
+        <tr><td><b>Make every write idempotent</b></td><td>Retries and backfills can't double-count</td><td>overwrite one partition at a time</td></tr>
+        <tr><td><b>Never drop records silently</b></td><td>You can count, inspect and replay failures</td><td>unparseable → DLQ; invalid → quarantine with a reason</td></tr>
+        <tr><td><b>Partition by event time</b></td><td>Late data lands in the right day</td><td>silver and gold use <code>event_date</code></td></tr>
+        <tr><td><b>Fail loudly on unknown schema changes</b></td><td>Wrong numbers are worse than late numbers</td><td>strict mode stops; known changes are mapped explicitly</td></tr>
+        <tr><td><b>Record lineage</b></td><td>Know what to rebuild and who is affected</td><td><code>_lineage.jsonl</code>, see example 09</td></tr>
+      </tbody>
+    </table>
+    <p style="font-size:14px;margin-top:14px"><b>Retry</b> reruns the same job for the same input after a failure. <b>Backfill</b> reruns a job over past
+      partitions, because the logic changed or late data arrived. Both need idempotent writes. An orchestrator such as Apache Airflow does the
+      scheduling, retrying and backfilling; a sketch in Airflow 3 syntax (not run in this repository):</p>
+    <pre class="code">from airflow.sdk import dag, task
+import pendulum
+
+@dag(schedule="@daily", start_date=pendulum.datetime(2026, 3, 2, tz="Australia/Sydney"), catchup=True)
+def transit_taps():
+    @task(retries=3, retry_delay=pendulum.duration(minutes=5))
+    def ingest(ds=None): ...          # land raw → bronze for arrival date ds
+    @task(retries=3)
+    def to_silver(ds=None): ...       # rebuild every event_date touched by ds, overwrite mode
+    @task
+    def to_gold(ds=None): ...         # overwrite gold partitions for those dates
+    ingest() >> to_silver() >> to_gold()
+
+transit_taps()
+# backfill a week:  airflow backfill create --dag-id transit_taps --from-date 2026-03-02 --to-date 2026-03-08</pre>
+  </div>
+
+  <nav class="pager"><a href="../05-file-formats/">← 05 · File formats</a><a href="../07-data-quality/">07 · Data quality →</a></nav>
+</main>
+<script src="../../assets/pipeline-data.js"></script>
+<script src="../../assets/common.js"></script>
+<script src="../../assets/flow.js"></script>
+<script src="chart.js"></script>
+</body>
+</html>

@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>01 · Batch, micro-batch or stream? · Big Data Processing</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+</head>
+<body>
+<main class="page">
+  <div class="crumb"><a href="../../index.html">Big Data Processing</a> / 01</div>
+  <h1>Batch, micro-batch or stream?</h1>
+  <p class="lead">Every processing design starts with one question: <b>when does the answer need to be ready?</b> A fraud check has
+    milliseconds; a monthly bill has days. Same data, very different systems. The rule of thumb: <b>choose the slowest paradigm that still
+    meets the need</b>, because faster costs more to build, run and debug.</p>
+
+  <div class="card">
+    <h2 style="margin-top:0">Three paradigms, side by side</h2>
+    <p style="font-size:14px;color:var(--ink-2)">Dots are events. Batch collects them and processes the pile on a schedule; micro-batch processes small piles every few
+      seconds; streaming processes each event as it arrives.</p>
+    <div id="flow"></div>
+    <div id="flow-detail" class="flow-detail"></div>
+  </div>
+
+  <div class="card">
+    <table class="data">
+      <thead><tr><th></th><th>Batch</th><th>Micro-batch</th><th>Stream</th></tr></thead>
+      <tbody>
+        <tr><td><b>Input</b></td><td>Bounded: a day, a month</td><td>Unbounded, cut into small batches</td><td>Unbounded, event by event</td></tr>
+        <tr><td><b>Latency</b></td><td>Minutes to hours</td><td>Seconds</td><td>Milliseconds</td></tr>
+        <tr><td><b>Tools</b></td><td>Hadoop MapReduce, Spark, Hive</td><td>Spark Structured Streaming</td><td>Apache Flink, Kafka Streams</td></tr>
+        <tr><td><b>Good for</b></td><td>Billing, reports, model training</td><td>Live dashboards</td><td>Fraud scoring, alerts</td></tr>
+        <tr><td><b>Hard part</b></td><td>Always one interval out of date</td><td>Late data, state</td><td>Late data, state, exactly-once, debugging</td></tr>
+        <tr><td><b>Cost and complexity</b></td><td>Lowest</td><td>Medium</td><td>Highest</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0">Choose the paradigm</h2>
+    <p style="font-size:14px">Pick one for each requirement, then check.</p>
+    <div id="quiz"></div>
+    <div class="controls" style="margin-top:10px"><button id="check" class="active">Check my answers</button><span id="score"></span></div>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0">Delivery guarantees: what happens when a message is retried?</h2>
+    <p style="font-size:14px">A card reader sends a tap and waits for an acknowledgement. If the acknowledgement is lost, it can give up
+      (<b>at-most-once</b>: the tap may be lost) or send again (<b>at-least-once</b>: the tap may arrive twice). <b>Exactly-once</b> is usually
+      at-least-once delivery plus an <b>idempotent</b> consumer: processing the same message twice has the same effect as once.</p>
+    <div class="controls">
+      <label>Lost acknowledgements <input type="range" id="loss" min="0" max="0.3" step="0.01" value="0.1"> <b id="loss-out"></b></label>
+      <label><input type="checkbox" id="idem"> Consumer de-duplicates by tap_id (idempotent)</label>
+      <button id="send" class="active">Send 1,000 taps</button>
+    </div>
+    <div class="stat-row" id="g-stats"></div>
+    <p id="g-note" class="note"></p>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0">Time is harder in a stream</h2>
+    <p style="font-size:14px">A batch job sees all its data before it starts. A stream job doesn't: a tap-on at 09:00:03 can arrive at 09:00:41 because the bus
+      had no signal. Stream jobs therefore count by <b>event time</b> in <b>windows</b>, and use a <b>watermark</b> to decide how long to wait for late
+      events. These are covered in depth, with live demos, in the companion project <b>Mining Data Streams</b>. In this project's pipeline, late data
+      shows up as taps that arrive on a later day than they happened: <a href="../06-reliable-pipelines/">example 06</a>.</p>
+  </div>
+
+  <nav class="pager"><a href="../../index.html">← All examples</a><a href="../02-mapreduce/">02 · MapReduce →</a></nav>
+</main>
+<script src="../../assets/pipeline-data.js"></script>
+<script src="../../assets/common.js"></script>
+<script src="../../assets/flow.js"></script>
+<script src="chart.js"></script>
+</body>
+</html>
